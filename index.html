@@ -981,7 +981,7 @@ let S=null,G={on:false,win:null,tab:0,keys:{},snd:true,dirty:true,fade:0,fadeCb:
 const P={x:18,y:10,fx:18,fy:10,dir:'d',t:0,mv:false,path:[],act:null,step:0};
 const fresh=()=>({own:{hoe:0,can:0,sickle:0,pick:0,axe:0},qs:{n:0,a:0},coin:0,lv:1,xp:0,en:100,full:50,water:10,wcap:10,bagPages:1,day:1,min:360,rain:0,inv:{seeds:{},crops:{}},sel:null,char:'owlg',hoe:0,exp:0,f:{},orders:[],tut:0,x:18,y:10,snd:1,house:{roof:0,wall:0,door:0,shut:0,style:0,porch:1,chim:1,dormer:1,flowers:0},hl:1,dec:{},dd:{}});
 function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
-function save(){try{S.x=G.in&&G.out?G.out.x:P.x;S.y=G.in&&G.out?G.out.y:P.y;if(S.y<0){S.x=6;S.y=3}S.snd=G.snd?1:0;S.vs=G.vs;S.vm=G.vm;S.mus=G.mus?1:0;localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{S.x=G.in&&G.out?G.out.x:P.x;S.y=G.in&&G.out?G.out.y:P.y;if(S.y<0){S.x=6;S.y=3}S.snd=G.snd?1:0;S.vs=G.vs;S.vm=G.vm;S.mus=G.mus?1:0;localStorage.setItem(KEY,JSON.stringify(S));try{srvDirty()}catch(e){}}catch(e){}}
 /* ---------- icons ---------- */
 const IC={};
 function R(c,col,x,y,w,h){c.fillStyle=col;c.fillRect(x,y,w,h)}
@@ -4155,7 +4155,7 @@ function foodHud(){
 SFX.cook=()=>{beep(300,.06,'triangle',.05);beep(420,.06,'triangle',.05,.07);beep(560,.12,'square',.05,.14)};
 SFX.eat=()=>{beep(250,.05,'square',.05);beep(220,.05,'square',.05,.08);beep(330,.1,'sine',.06,.16)};
 $('win').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.pn){const i=$('pnI'),v=(G.pnV!=null?G.pnV:(i?i.value:'')).trim().slice(0,12);G.pnV=null;if(!v){notify('ชื่อผู้เล่นต้องไม่ว่าง',1);return}if(v===(S.pn||'')){notify('ชื่อนี้เป็นชื่อปัจจุบันอยู่แล้ว',1);return}const nc=ADM.on?0:10000;if(S.coin<nc){notify('เหรียญไม่พอ — เปลี่ยนชื่อต้องใช้ 10,000 G',1);return}S.coin-=nc;S.pn=v;if(ACC){try{const A=accts();if(A[ACC.u]){A[ACC.u].pn=v;ACC.pn=v;localStorage.setItem(AK,JSON.stringify(A));$('who').textContent='👤 '+v+' (@'+ACC.u+')'}}catch(x){}}save();G.dirty=1;hud();notify('ตั้งชื่อผู้เล่นเป็น "'+v+'" แล้ว')}
+ if(b.dataset.pn){const i=$('pnI'),v=(G.pnV!=null?G.pnV:(i?i.value:'')).trim().slice(0,12);G.pnV=null;if(!v){notify('ชื่อผู้เล่นต้องไม่ว่าง',1);return}if(v===(S.pn||'')){notify('ชื่อนี้เป็นชื่อปัจจุบันอยู่แล้ว',1);return}const nc=ADM.on?0:10000;if(S.coin<nc){notify('เหรียญไม่พอ — เปลี่ยนชื่อต้องใช้ 10,000 G',1);return}S.coin-=nc;S.pn=v;if(ACC&&SRVU()){ACC.pn=v;try{localStorage.setItem(SA,JSON.stringify(ACC));$('who').textContent='👤 '+v+' (@'+ACC.u+')'}catch(x){}srvRename(v)}else if(ACC){try{const A=accts();if(A[ACC.u]){A[ACC.u].pn=v;ACC.pn=v;localStorage.setItem(AK,JSON.stringify(A));$('who').textContent='👤 '+v+' (@'+ACC.u+')'}}catch(x){}}save();G.dirty=1;hud();notify('ตั้งชื่อผู้เล่นเป็น "'+v+'" แล้ว')}
  else if(b.dataset.lo)logout()});
 $('win').addEventListener('keydown',e=>{if(e.target.id=='pnI')e.stopPropagation()});
 /* ---------- แถบปรับเสียง (เอฟเฟกต์ / เพลง) ---------- */
@@ -4612,8 +4612,96 @@ function start(){musInit();if(S){S.cl=1;if(!G.pickFree||true)G.lockChar=S.char}G
 const AK='hp_accts',CK='hp_cur',accts=()=>{try{return JSON.parse(localStorage.getItem(AK))||{}}catch(e){return{}}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function hpHash(pw,salt){let h1=0xdeadbeef,h2=0x41c6ce57;const t=salt+pw;for(let r=0;r<2000;r++){for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909)}return(h2>>>0).toString(16)+(h1>>>0).toString(16)}
-let ACC=null;try{ACC=accts()[localStorage.getItem(CK)]||null}catch(e){}
-function logout(){save();gamePop('ออกจากระบบ?','เกมถูกบันทึกแล้ว ต้องล็อกอินใหม่เพื่อเล่นต่อ',[{t:'ออกจากระบบ',cls:'red',cb:()=>{try{localStorage.removeItem(CK)}catch(e){}location.reload()}},{t:'ยกเลิก',cls:'alt'}])}
+const SRVU=()=>{let u='';try{u=String(window.HP_RELAY||localStorage.getItem('hp_relay')||'wss://highpixel-relay.highzz.workers.dev').trim()}catch(e){}return /^wss?:\/\/[^\s\/]+(\/\S*)?$/i.test(u)?u.replace(/\/+$/,'').replace(/^ws/i,'http'):''};
+const TK='hp_tok',SA='hp_srv_acc';
+const syncOf=u=>{try{return JSON.parse(localStorage.getItem('hp_sync_'+u)||'null')||{ver:0,dirty:0}}catch(e){return{ver:0,dirty:0}}},setSync=(u,o)=>{try{localStorage.setItem('hp_sync_'+u,JSON.stringify(o))}catch(e){}};
+async function api(path,body,method,ka){const base=SRVU();if(!base)return{ok:false,status:0,data:{err:'nosrv'}};
+ const h={'content-type':'application/json'};let t='';try{t=localStorage.getItem(TK)||''}catch(e){}if(t)h.authorization='Bearer '+t;
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
+ try{const r=await fetch(base+path,{method:method||(body===undefined?'GET':'POST'),headers:h,body:body===undefined?undefined:JSON.stringify(body),signal:ac.signal,keepalive:!!ka});let j=null;try{j=await r.json()}catch(e){}return{ok:r.ok,status:r.status,data:j||{}}}
+ catch(e){return{ok:false,status:0,data:{err:'network'}}}finally{clearTimeout(to)}}
+async function derive(u,pw){if(!(window.crypto&&crypto.subtle))throw new Error('nocrypto');const en=new TextEncoder(),k=await crypto.subtle.importKey('raw',en.encode(pw),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:en.encode('hp1:'+u),iterations:100000},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+let _pT=0,_pBusy=0,_pFail=0,_conf=0,_al=0;
+addEventListener('visibilitychange',()=>{if(document.hidden&&_pT){clearTimeout(_pT);_pT=0;srvPush(0,1)}});addEventListener('pagehide',()=>{if(_pT){clearTimeout(_pT);_pT=0;srvPush(0,1)}});
+function srvOn(){try{return !!(ACC&&SRVU()&&localStorage.getItem(TK)&&KEY.indexOf('highpixel_v3_u_')==0)}catch(e){return false}}
+function srvDirty(){if(!srvOn())return;const s=syncOf(ACC.u);if(!s.dirty){s.dirty=1;setSync(ACC.u,s)}if(!_pT)_pT=setTimeout(()=>{_pT=0;srvPush()},15000)}
+async function srvPush(force,ka){if(!srvOn()||_pBusy||_conf)return false;const sy=syncOf(ACC.u);if(!sy.dirty&&!force)return true;let data=null;try{data=localStorage.getItem(KEY)}catch(e){}if(!data)return false;
+ _pBusy=1;const r=await api('/api/save',{data,base:sy.ver,force:!!force},'PUT',ka&&data.length<60000);_pBusy=0;
+ if(r.ok){_pFail=0;let cur=null;try{cur=localStorage.getItem(KEY)}catch(e){}const d=cur!==data;setSync(ACC.u,{ver:r.data.ver,dirty:d?1:0});if(d&&!_pT)_pT=setTimeout(()=>{_pT=0;srvPush()},5000);return true}
+ if(r.status==409){srvConflict();return false}
+ if(r.status==401){srvAuthLost();return false}
+ if(++_pFail==3)try{notify('ส่งเซฟขึ้นเซิร์ฟเวอร์ไม่ได้ — เก็บไว้ในเครื่องก่อน จะลองใหม่เรื่อยๆ',2)}catch(e){}
+ if(!_pT)_pT=setTimeout(()=>{_pT=0;srvPush()},30000);return false}
+async function srvFlush(){clearTimeout(_pT);_pT=0;if(!srvOn())return true;try{await srvPush()}catch(e){}return !syncOf(ACC.u).dirty}
+function srvConflict(){if(_conf)return;_conf=1;
+ gamePop('เซฟบนเซิร์ฟเวอร์ใหม่กว่า','เซฟของบัญชีนี้ถูกบันทึกจากอีกเครื่อง (หรืออีกแท็บ) ไปแล้ว<br>เลือกว่าจะใช้เซฟไหน — อีกอันจะถูกทับ',
+ [{t:'ใช้เซฟจากเซิร์ฟเวอร์',cb:async()=>{const r=await api('/api/save');if(r.ok&&r.data.data){try{localStorage.setItem(KEY,r.data.data);setSync(ACC.u,{ver:r.data.ver,dirty:0})}catch(e){}}location.reload()}},
+  {t:'ใช้เซฟเครื่องนี้ (ทับ)',cls:'alt',cb:async()=>{_conf=0;await srvPush(true)}}])}
+function srvAuthLost(){if(_al)return;_al=1;
+ gamePop('หมดเวลาเข้าสู่ระบบ','เซสชันหมดอายุ (หรือมีการรีเซ็ตรหัสผ่านจากอีกเครื่อง) เกมยังเล่นต่อได้และเซฟยังอยู่ในเครื่องนี้ แต่ต้องล็อกอินใหม่เพื่อส่งเซฟขึ้นเซิร์ฟเวอร์',
+ [{t:'ล็อกอินใหม่',cb:()=>{try{localStorage.removeItem(TK);localStorage.removeItem(CK)}catch(e){}location.reload()}},{t:'เล่นต่อไปก่อน',cls:'alt'}])}
+function srvRename(v){if(srvOn())api('/api/profile',{pn:v},'PUT')}
+function srvLegacy(){const out=[];try{const a=JSON.parse(localStorage.getItem(AK)||'{}');for(const k in a){const d=localStorage.getItem('highpixel_v3_u_'+k);if(d&&k!==ACC.u)out.push({k,pn:a[k].pn||k})}const g=localStorage.getItem('highpixel_v3');if(g)out.push({k:'',pn:'เซฟเก่า (ก่อนมีระบบบัญชี)'})}catch(e){}return out}
+function srvLegacyPrompt(){const L=srvLegacy();if(!L.length)return;
+ gamePop('พบเซฟเก่าในเครื่องนี้','เคยเล่นไว้ก่อนย้ายมาเก็บบนเซิร์ฟเวอร์ อยากนำเข้ามาเป็นเซฟของบัญชีนี้ไหม? (ทำได้ตอนที่บัญชียังไม่มีเซฟเท่านั้น)'+
+  L.map(x=>`<div class="rowi"><div class="ti"><b>${esc(x.pn)}</b><small>${x.k?'@'+esc(x.k):''}</small></div><button data-imp="${esc(x.k)}">นำเข้า</button></div>`).join(''),[{t:'ไม่ต้อง เริ่มใหม่',cls:'alt'}]);
+ const pop=$('pops').lastElementChild;if(pop)pop.querySelectorAll('[data-imp]').forEach(b=>b.onclick=()=>{try{const k=b.dataset.imp;let d=localStorage.getItem(k?'highpixel_v3_u_'+k:'highpixel_v3');const o=JSON.parse(d);o.pn=ACC.pn;d=JSON.stringify(o);localStorage.setItem(KEY,d);setSync(ACC.u,{ver:syncOf(ACC.u).ver,dirty:1})}catch(e){}location.reload()})}
+async function srvBoot(noSave){if(!srvOn())return;const r=await api('/api/save/meta');if(r.status==401){srvAuthLost();return}if(!r.ok)return;
+ const sy=syncOf(ACC.u),sv=r.data.ver|0;
+ if(sv>sy.ver){if(sy.dirty){srvConflict();return}const g=await api('/api/save');if(g.ok&&g.data.data){try{localStorage.setItem(KEY,g.data.data);setSync(ACC.u,{ver:g.data.ver,dirty:0})}catch(e){}location.reload()}return}
+ if(sv<sy.ver||(sv==0&&!noSave)){setSync(ACC.u,{ver:sv,dirty:1});srvDirty();srvPush();return}
+ if(sy.dirty){srvPush();return}
+ if(sv==0&&noSave)srvLegacyPrompt()}
+function srvEnter(res,fresh){try{const acc=res.acc,sv=res.save,k='highpixel_v3_u_'+acc.u;localStorage.setItem(TK,res.token);localStorage.setItem(SA,JSON.stringify(acc));localStorage.setItem(CK,acc.u);
+ let local=localStorage.getItem(k),sy=syncOf(acc.u);
+ if(fresh){local=null;localStorage.removeItem(k);sy={ver:0,dirty:0}}
+ if(sv&&sv.data){
+  if(local&&sy.dirty&&sy.ver!==sv.ver){const useSrv=confirm('พบเซฟบนเซิร์ฟเวอร์ที่ใหม่กว่า และเครื่องนี้ก็มีเซฟที่ยังไม่ได้ส่งขึ้น\n\nกด OK = ใช้เซฟจากเซิร์ฟเวอร์ (ทิ้งเซฟเครื่องนี้)\nกด Cancel = ใช้เซฟเครื่องนี้ (ทับเซิร์ฟเวอร์)');if(useSrv){local=sv.data;sy={ver:sv.ver,dirty:0}}else sy={ver:sv.ver,dirty:1}}
+  else if(!sy.dirty||!local){local=sv.data;sy={ver:sv.ver,dirty:0}}
+  else sy.ver=sv.ver;
+  if(local)localStorage.setItem(k,local)}
+ else if(local&&!fresh)sy={ver:0,dirty:1};
+ setSync(acc.u,sy)}catch(e){}
+ location.reload()}
+function loginUISrv(){const L=$('login'),box=L.querySelector('.lbox'),md={m:'in',busy:0,u:''},U_RE=/^[a-z0-9_]{3,16}$/,EM_RE=/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+ L.hidden=false;
+ const mk=(id,ph,type,ac,ml)=>{let e=$(id);if(!e){e=document.createElement('input');e.id=id;e.placeholder=ph;e.type=type;e.autocomplete=ac;e.maxLength=ml;e.setAttribute('autocapitalize','off')}return e};
+ const le=mk('le','อีเมล (ใช้ยืนยันบัญชีและรีเซ็ตรหัสผ่าน)','email','email',120),lc=mk('lc','รหัส 6 หลักจากอีเมล','text','one-time-code',6);lc.inputMode='numeric';
+ box.insertBefore(le,$('lp'));box.insertBefore(lc,$('lm'));
+ const lk=document.createElement('div');lk.style.cssText='display:flex;gap:14px;justify-content:center;margin:4px 0';
+ const lnk=(id,t)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=t;b.style.cssText='background:none;border:0;color:#ffd98a;text-decoration:underline;cursor:pointer;font:inherit;font-size:12px';lk.appendChild(b);return b};
+ const lfg=lnk('lfg','ลืมรหัสผ่าน?'),lbk=lnk('lbk','← กลับ'),lrs=lnk('lrs','ส่งรหัสใหม่');box.insertBefore(lk,box.querySelector('small'));
+ const sm=box.querySelector('small');if(sm)sm.textContent='บัญชีและเซฟเก็บบนเซิร์ฟเวอร์ — เล่นได้ทุกเครื่อง';
+ const msg=(t,ok)=>{const e=$('lm');e.textContent=t;e.style.color=ok?'#9be07a':'#ff8a7a'};
+ const view=()=>{const m=md.m,show=(e,v)=>{e.hidden=!v};
+  show($('lu'),m!=='upv'&&m!=='fgv');show(le,m==='up');show($('lp'),m==='in'||m==='up'||m==='fgv');show($('ln'),m==='up');show(lc,m==='upv'||m==='fgv');
+  L.querySelector('.ltab').hidden=!(m==='in'||m==='up');
+  $('lp').placeholder=m==='fgv'?'รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)':'รหัสผ่าน (อย่างน้อย 6 ตัว)';$('lp').autocomplete=m==='in'?'current-password':'new-password';
+  $('lgo').textContent={in:'เข้าสู่ระบบ',up:'สมัครสมาชิก (ส่งรหัสทางอีเมล)',upv:'ยืนยันและสร้างบัญชี',fg:'ส่งรหัสรีเซ็ตไปที่อีเมล',fgv:'ตั้งรหัสผ่านใหม่'}[m];
+  L.querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('on',x.dataset.lt==m));
+  show(lfg,m==='in');show(lbk,m!=='in'&&m!=='up');show(lrs,m==='upv'||m==='fgv')};
+ L.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{md.m=b.dataset.lt;view();msg('')});
+ lfg.onclick=()=>{md.m='fg';view();msg('')};lbk.onclick=()=>{md.m=(md.m==='upv'?'up':'in');view();msg('')};
+ const err={taken:'ชื่อผู้ใช้นี้ถูกใช้แล้ว',bad:'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง',locked:'ลองรหัสผิดหลายครั้ง บัญชีถูกพักชั่วคราว',rate:'ขอบ่อยเกินไป ลองใหม่ภายหลัง',mail:'ส่งอีเมลไม่สำเร็จ ลองใหม่อีกครั้ง',mail_config:'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าอีเมล (แจ้งผู้ดูแล)',email:'อีเมลไม่ถูกต้อง',user:'ชื่อผู้ใช้ไม่ถูกต้อง',pn:'กรุณาตั้งชื่อผู้เล่น',code:'รหัสไม่ถูกต้อง',expired:'รหัสหมดอายุหรือยังไม่ได้ขอ — กดส่งรหัสใหม่',tries:'ใส่รหัสผิดเกินกำหนด — กดส่งรหัสใหม่',network:'ติดต่อเซิร์ฟเวอร์ไม่ได้ — เช็กอินเทอร์เน็ต',origin:'เซิร์ฟเวอร์ไม่อนุญาตให้เว็บนี้เชื่อมต่อ',nodb:'เซิร์ฟเวอร์ยังไม่พร้อม (ฐานข้อมูล)',server:'เซิร์ฟเวอร์ขัดข้อง ลองใหม่อีกครั้ง'};
+ const fail=r=>{const d=r.data||{};let t=err[d.err]||'เกิดข้อผิดพลาด ('+(d.err||r.status)+')';if(d.err==='locked'&&d.wait)t+=' (ราว '+Math.ceil(d.wait/60)+' นาที)';if(d.err==='code'&&d.left!=null)t+=' (เหลือ '+d.left+' ครั้ง)';msg(t)};
+ const startCode=async(kind)=>{const u=md.u;if(kind==='reg'){return 0}};
+ const step=async()=>{const m=md.m,u=$('lu').value.trim().toLowerCase(),pw=$('lp').value;
+  if(m==='in'){if(!U_RE.test(u))return msg('ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 _ (3–16 ตัว)');if(!pw)return msg('กรอกรหัสผ่าน');msg('กำลังเข้าสู่ระบบ…',1);const r=await api('/api/login',{u,ph:await derive(u,pw)});if(!r.ok)return fail(r);return srvEnter(r.data,0)}
+  if(m==='up'){const em=le.value.trim().toLowerCase(),pn=$('ln').value.trim().replace(/[<>&"'`]/g,'');
+   if(!U_RE.test(u))return msg('ชื่อผู้ใช้ใช้ได้เฉพาะ a-z 0-9 _ (3–16 ตัว)');if(!EM_RE.test(em))return msg('อีเมลไม่ถูกต้อง');if(pw.length<6)return msg('รหัสผ่านต้องมีอย่างน้อย 6 ตัว');if(!pn)return msg('กรุณาตั้งชื่อผู้เล่นในเกม');
+   msg('กำลังส่งรหัสไปที่อีเมล…',1);const r=await api('/api/register/start',{u,pn,email:em,ph:await derive(u,pw)});if(!r.ok)return fail(r);
+   md.m='upv';md.u=u;md.reg={u,pn,email:em,pw};view();lc.value='';return msg('ส่งรหัส 6 หลักไปที่ '+em+' แล้ว (ดูในกล่องสแปมด้วย)',1)}
+  if(m==='upv'){const code=lc.value.trim();if(!/^\d{6}$/.test(code))return msg('กรอกรหัส 6 หลัก');const r=await api('/api/register/finish',{u:md.u,code});if(!r.ok)return fail(r);return srvEnter(r.data,1)}
+  if(m==='fg'){if(!U_RE.test(u))return msg('ใส่ชื่อผู้ใช้ของคุณ');const r=await api('/api/reset/start',{u});if(!r.ok)return fail(r);md.m='fgv';md.u=u;view();lc.value='';return msg('ถ้ามีบัญชีนี้ เราส่งรหัสรีเซ็ตไปที่อีเมลที่ลงทะเบียนไว้แล้ว (ดูในกล่องสแปมด้วย)',1)}
+  if(m==='fgv'){const code=lc.value.trim();if(!/^\d{6}$/.test(code))return msg('กรอกรหัส 6 หลักจากอีเมล');if(pw.length<6)return msg('รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัว');msg('กำลังตั้งรหัสผ่านใหม่…',1);const r=await api('/api/reset/finish',{u:md.u,code,ph:await derive(md.u,pw)});if(!r.ok)return fail(r);return srvEnter(r.data,0)}};
+ const run=async f=>{if(md.busy)return;md.busy=1;$('lgo').disabled=true;try{await f()}catch(e){msg(e&&e.message==='nocrypto'?'เบราว์เซอร์นี้ไม่รองรับการเข้ารหัส (ต้องเปิดผ่าน https)':'เกิดข้อผิดพลาด')}md.busy=0;$('lgo').disabled=false};
+ $('lgo').onclick=()=>run(step);
+ lrs.onclick=()=>run(async()=>{if(md.m==='upv'&&md.reg){const g=md.reg;msg('กำลังส่งรหัสใหม่…',1);const r=await api('/api/register/start',{u:g.u,pn:g.pn,email:g.email,ph:await derive(g.u,g.pw)});if(!r.ok)return fail(r);return msg('ส่งรหัสใหม่แล้ว',1)}
+  if(md.m==='fgv'){msg('กำลังส่งรหัสใหม่…',1);const r=await api('/api/reset/start',{u:md.u});if(!r.ok)return fail(r);return msg('ส่งรหัสใหม่แล้ว (ถ้ามีบัญชีนี้)',1)}});
+ L.addEventListener('keydown',e=>{e.stopPropagation();if(e.key=='Enter')$('lgo').click()});
+ view()}
+let ACC=null;try{ACC=SRVU()?(localStorage.getItem(TK)?JSON.parse(localStorage.getItem(SA)||'null'):null):(accts()[localStorage.getItem(CK)]||null)}catch(e){}
+function logout(){save();gamePop('ออกจากระบบ?','เกมถูกบันทึกแล้ว ต้องล็อกอินใหม่เพื่อเล่นต่อ',[{t:'ออกจากระบบ',cls:'red',cb:async()=>{let ok=true;try{ok=await srvFlush()}catch(e){}if(!ok&&!confirm('ยังส่งเซฟล่าสุดขึ้นเซิร์ฟเวอร์ไม่สำเร็จ (เซฟอยู่ในเครื่องนี้) ออกจากระบบเลยไหม?'))return;try{if(srvOn())await api('/api/logout',{})}catch(e){}try{localStorage.removeItem(CK);localStorage.removeItem(TK);localStorage.removeItem(SA)}catch(e){}location.reload()}},{t:'ยกเลิก',cls:'alt'}])}
 function loginUI(){const L=$('login'),md={m:'in'},msg=(t,ok)=>{const e=$('lm');e.textContent=t;e.style.color=ok?'#9be07a':'#ff8a7a'};L.hidden=false;
  L.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{md.m=b.dataset.lt;L.querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('on',x==b));$('ln').hidden=md.m=='in';$('lgo').textContent=md.m=='in'?'เข้าสู่ระบบ':'สมัครสมาชิก';$('lp').autocomplete=md.m=='in'?'current-password':'new-password';msg('')});
  const enter=u=>{try{localStorage.setItem(CK,u)}catch(e){}location.reload()};
@@ -4630,8 +4718,9 @@ function loginUI(){const L=$('login'),md={m:'in'},msg=(t,ok)=>{const e=$('lm');e
 const sv=load();
 S=sv||fresh();fixS();if(!S.house)S.house={roof:0,wall:0,door:0,shut:0,style:0,porch:1,chim:1,dormer:1,flowers:0};if(!S.hl)S.hl=1;if(!S.dec)S.dec={};if(!S.dd)S.dd={};syncExt();if(!sv)genOrders();G.snd=S.snd!==0;G.mus=S.mus!==0;G.vs=S.vs==null?1:S.vs;G.vm=S.vm==null?1:S.vm;
 if(ACC&&!S.pn)S.pn=ACC.pn;
-if(ACC){$('who').textContent='👤 '+ACC.pn+' (@'+ACC.u+')';$('bOut').hidden=false;$('bOut').onclick=logout}else loginUI();
+if(ACC){$('who').textContent='👤 '+ACC.pn+' (@'+ACC.u+')';$('bOut').hidden=false;$('bOut').onclick=logout}else if(SRVU())loginUISrv();else loginUI();
 if(sv){$('bCont').hidden=false;P.x=P.fx=S.x||18;P.y=P.fy=S.y||10}
+try{srvBoot(!sv)}catch(e){}
 $('bNew').onclick=()=>{if(sv&&!G.pickFree){gamePop('เริ่มเกมใหม่?','เซฟเดิมจะถูกแทนที่',[{t:'เริ่มใหม่',cls:'red',cb:()=>{if(S&&S.cl&&!ADM.on){G.pickFree=1;pickUI();gamePop('เลือกตัวละครใหม่','เลือกตัวละครที่ต้องการด้านบน (เลือกแล้วเปลี่ยนไม่ได้) จากนั้นกด "เริ่มเกมใหม่" อีกครั้ง')}else newGame()}},{t:'ยกเลิก',cls:'alt'}])}else{newGame()}};
 $('bCont').onclick=()=>{S.char=(S.cl&&!ADM.on)?(G.lockChar||S.char):G.pick;start()};
 G.pick=normChar(S.char);G.lockChar=G.pick;
@@ -5036,10 +5125,10 @@ function waveFx(t,x0,x1,y0,y1,xmax){
  cx.globalAlpha=sa}
 
 /* ===== ระบบแอดมิน: ล็อกอิน + ปรับเวลา/อากาศ/เสกของ (เปิดด้วยปุ่ม ADMIN มุมซ้ายล่าง หรือกด F9 / `) ===== */
-const ADM={KEY:'hp_admin_pw2',DEF:'93835341',fail:0,lock:0,on:false};
+const ADM={KEY:'hp_admin_pw2',DEFH:'1rnm9i9q1e5',fail:0,lock:0,on:false};
 const admHash=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
-const admPw=()=>{try{return localStorage.getItem(ADM.KEY)||admHash(ADM.DEF)}catch(e){return admHash(ADM.DEF)}};
+const admPw=()=>{try{return localStorage.getItem(ADM.KEY)||ADM.DEFH}catch(e){return ADM.DEFH}};
 {const st=document.createElement('style');st.textContent=`
 #admBtn{display:none!important;position:fixed;left:8px;bottom:8px;z-index:9998;font-size:11px;padding:3px 8px;opacity:.35}#admBtn:hover{opacity:1}
 #adm{position:fixed;inset:0;z-index:9999;background:rgba(10,6,3,.78);display:flex;align-items:center;justify-content:center;padding:10px}
